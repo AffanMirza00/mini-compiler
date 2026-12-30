@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affan's Mini Compiler</title>
+<style>
+  body { font-family: "Trebuchet MS", sans-serif; background: #eef3f4; color: #14282f; max-width: 720px; margin: 0 auto; padding: 24px; }
+  h1 { border-bottom: 4px solid #176b7a; padding-bottom: 8px; }
+  input { width: 72%; padding: 10px; font: 16px Consolas, monospace; }
+  button { padding: 10px 18px; background: #176b7a; color: white; border: 0; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  th, td { border: 1px solid #b7cbd0; padding: 6px 10px; text-align: left; }
+  .ok, .bad { padding: 12px; border-left: 6px solid; }
+  .ok { background: #dcf3e1; border-color: #1f7a3a; }
+  .bad { background: #fbe0e0; border-color: #a62626; }
+</style>
+</head>
+<body>
+  <h1>Affan's Mini Compiler (66019)</h1>
+  <form method="post">
+    <input name="source" value="{{ source }}" placeholder="" required>
+    <button type="submit">Compile</button>
+  </form>
+
+  {% if lex_error %}
+    <p class="bad">{{ lex_error }}</p>
+  {% endif %}
+
+  {% if tokens %}
+    <h2>Phase 1: Lexical Analysis</h2>
+    <table>
+      <tr><th>Type</th><th>Value</th></tr>
+      {% for t in tokens %}<tr><td>{{ t[0] }}</td><td>{{ t[1] }}</td></tr>{% endfor %}
+    </table>
+  {% endif %}
+
+  {% if verdict %}
+    <h2>Phase 2: Symbol Table</h2>
+    <table>
+      <tr><th>ID</th><th>Name</th><th>Type</th></tr>
+      {% for s in symbols %}<tr><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.type }}</td></tr>{% else %}<tr><td colspan="3">No declarations found</td></tr>{% endfor %}
+    </table>
+
+    <h2>Phase 3: Syntax Analysis</h2>
+    <p class="{{ 'ok' if verdict[0] else 'bad' }}">{{ verdict[1] }}</p>
+  {% endif %}
+</body>
+</html>
