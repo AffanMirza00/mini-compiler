@@ -5,15 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Affan's Mini Compiler</title>
 <style>
-  body { font-family: "Trebuchet MS", sans-serif; background: #eef3f4; color: #14282f; max-width: 720px; margin: 0 auto; padding: 24px; }
+  body { font-family: "Trebuchet MS", sans-serif; background: #eef3f4; color: #14282f; max-width: 900px; margin: 0 auto; padding: 24px; }
   h1 { border-bottom: 4px solid #176b7a; padding-bottom: 8px; }
-  input { width: 72%; padding: 10px; font: 16px Consolas, monospace; }
+  input { width: 65%; padding: 10px; font: 16px Consolas, monospace; }
   button { padding: 10px 18px; background: #176b7a; color: white; border: 0; cursor: pointer; }
   table { width: 100%; border-collapse: collapse; background: white; }
   th, td { border: 1px solid #b7cbd0; padding: 6px 10px; text-align: left; }
   .ok, .bad { padding: 12px; border-left: 6px solid; }
   .ok { background: #dcf3e1; border-color: #1f7a3a; }
   .bad { background: #fbe0e0; border-color: #a62626; }
+  .wide { overflow-x: auto; }
+  pre { background: white; border: 1px solid #b7cbd0; padding: 10px; }
 </style>
 </head>
 <body>
@@ -21,6 +23,7 @@
   <form method="post">
     <input name="source" value="{{ source }}" placeholder="" required>
     <button type="submit">Compile</button>
+    <label><input type="checkbox" name="optimize" style="width:auto" {% if want_opt %}checked{% endif %}> Optimize</label>
   </form>
 
   {% if lex_error %}
@@ -44,6 +47,45 @@
 
     <h2>Phase 3: Syntax Analysis</h2>
     <p class="{{ 'ok' if verdict[0] else 'bad' }}">{{ verdict[1] }}</p>
+  {% endif %}
+  {% if verdict %}
+    <h2>Phase 4: FIRST and FOLLOW</h2>
+    <table>
+      <tr><th>Non-terminal</th><th>FIRST</th><th>FOLLOW</th></tr>
+      {% for row in first_follow %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+
+    <h2>Phase 5: LL(1) Parsing Table</h2>
+    {% set cols = ['int','float','id','num','=','+','-','*','/','(',')',';','$'] %}
+    <div class="wide"><table>
+      <tr><th></th>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for n in ['decl','expr','rest','term'] %}<tr><th>{{ n }}</th>{% for c in cols %}<td>{% if (n, c) in table %}{{ table[(n, c)]|join(' ') or 'ε' }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </table></div>
+  {% endif %}
+
+  {% if ll1 %}
+    <h3>LL(1) trace</h3>
+    {% for rows in ll1 %}<table>
+      <tr><th>Step</th><th>Stack</th><th>Remaining Input</th><th>Action</th></tr>
+      {% for row in rows %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table><br>{% endfor %}
+    {% if not tac %}<p class="bad">This statement is outside the Phase 5 grammar, so no code is generated.</p>{% endif %}
+  {% endif %}
+
+  {% if shift and tac %}
+    <h2>Phase 6: Shift-Reduce Parse</h2>
+    {% for rows in shift %}<table>
+      <tr><th>Stack</th><th>Input</th><th>Action</th></tr>
+      {% for row in rows %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table><br>{% endfor %}
+  {% endif %}
+
+  {% if tac %}
+    <h2>Phase 7: Three-Address Code</h2>
+    <pre>{{ tac|join('\n') }}</pre>
+    {% if optimized %}<h3>After optimization</h3><pre>{{ optimized|join('\n') }}</pre>{% endif %}
+    <h2>Phase 8: Target Code</h2>
+    <pre>{{ target|join('\n') }}</pre>
   {% endif %}
 </body>
 </html>
